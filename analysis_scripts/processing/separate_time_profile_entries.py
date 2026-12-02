@@ -8,6 +8,7 @@ for further downstream analysis.
 Futhermore, it uses the time profiling entries for plot analysis.
 """
 import argparse
+import itertools
 import json
 import sys
 from datetime import datetime, timedelta
@@ -376,8 +377,8 @@ def process_time_profile_lines(lines: list[dict], out_dir: Path):
     initialize_convertion_functions(list(range(len(entry_hours))), entry_hours)
     all_individual_durations = [entry.get(RESULT_KEYS.PROG_EXECUTIONS_ALL_INDIVIDUAL_DURATIONS, []) for entry in unified_dict.values()]
     fpointer_individual_durations = [entry.get(RESULT_KEYS.PROG_EXECUTIONS_FPOINTER_INDIVIDUAL_DURATIONS, []) for entry in unified_dict.values()]
-    unified_individual_durations = sum(all_individual_durations, start=[])
-    unified_fpointer_individual_durations = sum(fpointer_individual_durations, start=[])
+    unified_individual_durations = list(itertools.chain.from_iterable(all_individual_durations))
+    unified_fpointer_individual_durations = list(itertools.chain.from_iterable(fpointer_individual_durations))
 
     if unified_individual_durations or unified_fpointer_individual_durations:
         per_job_all_durations = collapse_job_durations(all_individual_durations)
@@ -547,7 +548,12 @@ if __name__ == "__main__":
         json_lines_path
     )
 
-    unified_time_profile = process_time_profile_lines(time_profile_jsonl, out_dir)
+    # Upstream syzkaller does not log job timings
+    if time_profile_jsonl:
+        unified_time_profile = process_time_profile_lines(time_profile_jsonl, out_dir)
+    else:
+        print("No time profile entries in the log")
+        unified_time_profile = {}
 
     out_str = "\n".join(
         json.dumps(json_obj, indent=None, default=str)
