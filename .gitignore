@@ -42,6 +42,8 @@ build_syzkaller/syz-executor-test/QEMU-debug-image/
 **/*_triage_jobs.jsonl
 **/*.png
 **/*.zip
+**/previous_run_*
+
 
 # Python ignores
 __pycache__/

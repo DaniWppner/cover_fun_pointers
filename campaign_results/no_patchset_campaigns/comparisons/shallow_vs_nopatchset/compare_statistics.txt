@@ -1,53 +1,53 @@
-Group 1 (shallow): /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_test/analysis/run_0, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_test/analysis/run_1
-Group 2 (nopatch): /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_7h_many/analysis/run_0, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_7h_many/analysis/run_1, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_7h_many/analysis/run_2, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_7h_many/analysis/run_3, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_7h_many/analysis/run_4
-Functions executed after being stored in group 1 (after_store_any_test): 2554
-Functions executed after being stored in group 1 (after_store_saved_because_fpointer): 346
-Functions executed after being stored in group 1 (after_store_saves_fpointer): 1247
+Group 1 (shallow): /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_7_runs/analysis/run_0, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_7_runs/analysis/run_1, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_7_runs/analysis/run_2, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_7_runs/analysis/run_3, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_7_runs/analysis/run_4, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_7_runs/analysis/run_5, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/shallow_instrumentation_campaigns/syzbotconf_shallow_7_runs/analysis/run_6
+Group 2 (nopatch): /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_5runs_performancemode/analysis/run0, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_5runs_performancemode/analysis/run1, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_5runs_performancemode/analysis/run2, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_5runs_performancemode/analysis/run3, /home/dwappner/Desktop/cover_fun_pointers_prototype/campaign_results/no_patchset_campaigns/syzBASE_5runs_performancemode/analysis/run4
+Functions executed after being stored in group 1 (after_store_any_test): 3192
+Functions executed after being stored in group 1 (after_store_saved_because_fpointer): 537
+Functions executed after being stored in group 1 (after_store_saves_fpointer): 1879
 
 Unique stored functions
-  shallow: [6843, 6804]
+  shallow: [6802, 6923, 6671, 6928, 6874, 6773, 6977]
   nopatch: [0, 0, 0, 0, 0]
   U = 0, A12 = 0.000
-  p (two-sided) = 0.0952
+  p (two-sided) = 0.0025
   p (nopatch > shallow) = 1.0000
-  p (nopatch < shallow) = 0.0476
+  p (nopatch < shallow) = 0.0013
 
 Unique executed stored functions
-  shallow: [3518, 3422]
+  shallow: [3436, 3767, 3308, 3517, 3583, 3538, 3596]
   nopatch: [0, 0, 0, 0, 0]
   U = 0, A12 = 0.000
-  p (two-sided) = 0.0952
+  p (two-sided) = 0.0025
   p (nopatch > shallow) = 1.0000
-  p (nopatch < shallow) = 0.0476
+  p (nopatch < shallow) = 0.0013
 
 Unique covered locations
-  shallow: [77137, 73814]
-  nopatch: [64125, 64499, 68051, 62836, 62130]
+  shallow: [75333, 80726, 72867, 76708, 76324, 77865, 78044]
+  nopatch: [68692, 69882, 67046, 71398, 69726]
   U = 0, A12 = 0.000
-  p (two-sided) = 0.0952
+  p (two-sided) = 0.0025
   p (nopatch > shallow) = 1.0000
-  p (nopatch < shallow) = 0.0476
+  p (nopatch < shallow) = 0.0013
 
 Covered locations of functions executed after being stored in --group1 (any test)
-  shallow: [7208, 6854]
-  nopatch: [4928, 5009, 5158, 4653, 4718]
+  shallow: [7674, 8568, 7244, 7756, 8143, 7914, 8117]
+  nopatch: [6498, 6416, 6205, 6971, 6367]
   U = 0, A12 = 0.000
-  p (two-sided) = 0.0952
+  p (two-sided) = 0.0025
   p (nopatch > shallow) = 1.0000
-  p (nopatch < shallow) = 0.0476
+  p (nopatch < shallow) = 0.0013
 
 Covered locations of functions executed after being stored in --group1 (fpointer-only saves)
-  shallow: [809, 815]
-  nopatch: [321, 355, 349, 178, 278]
+  shallow: [947, 1298, 876, 981, 1060, 1066, 1030]
+  nopatch: [539, 587, 439, 724, 560]
   U = 0, A12 = 0.000
-  p (two-sided) = 0.0952
+  p (two-sided) = 0.0025
   p (nopatch > shallow) = 1.0000
-  p (nopatch < shallow) = 0.0476
+  p (nopatch < shallow) = 0.0013
 
 Covered locations of functions executed after being stored in --group1 (fpointer saves)
-  shallow: [3459, 3376]
-  nopatch: [2249, 2282, 2356, 2025, 2123]
+  shallow: [4365, 5033, 4139, 4495, 4644, 4618, 4683]
+  nopatch: [3569, 3582, 3379, 3978, 3587]
   U = 0, A12 = 0.000
-  p (two-sided) = 0.0952
+  p (two-sided) = 0.0025
   p (nopatch > shallow) = 1.0000
-  p (nopatch < shallow) = 0.0476
+  p (nopatch < shallow) = 0.0013
