@@ -1,8 +1,11 @@
-From e0df2f2727cf5dcbf1e3b98ebcd4b9d240bced02 Mon Sep 17 00:00:00 2001
+From a99a3e0bbeee39e8cfa8ddda9a698a271d791664 Mon Sep 17 00:00:00 2001
 From: Daniel Wappner <dwappner@dc.uba.ar>
 Date: Mon, 6 Apr 2026 18:21:08 -0300
-Subject: [PATCH] kcov: add support for
- -fsanitize-coverage=trace-function-pointer-stores
+Subject: [PATCH 1/2] kcov: add support for
+ -fsanitize-coverage=trace-shallow-function-pointer-stores
+
+Add the __sanitizer_cov_store_fun_pointer() hook and request the
+trace-shallow-function-pointer-stores flag from the compiler.
 
 ---
  include/linux/kcov.h  |  4 ++++
@@ -11,7 +14,7 @@ Subject: [PATCH] kcov: add support for
  3 files changed, 53 insertions(+), 5 deletions(-)
 
 diff --git a/include/linux/kcov.h b/include/linux/kcov.h
-index 75a2fb8b16c3..bb7dc18b6f07 100644
+index 75a2fb8..bb7dc18 100644
 --- a/include/linux/kcov.h
 +++ b/include/linux/kcov.h
 @@ -25,6 +25,9 @@ enum kcov_mode {
@@ -33,10 +36,10 @@ index 75a2fb8b16c3..bb7dc18b6f07 100644
  void __sanitizer_cov_trace_cmp2(u16 arg1, u16 arg2);
  void __sanitizer_cov_trace_cmp4(u32 arg1, u32 arg2);
 diff --git a/kernel/kcov.c b/kernel/kcov.c
-index f0a69d402066..4b6655f67948 100644
+index 187ba1b..1e43e3a 100644
 --- a/kernel/kcov.c
 +++ b/kernel/kcov.c
-@@ -201,7 +201,7 @@ void notrace __sanitizer_cov_trace_pc(void)
+@@ -211,7 +211,7 @@ void notrace __sanitizer_cov_trace_pc(void)
  	struct task_struct *t;
  	unsigned long *area;
  	unsigned long ip = canonicalize_ip(_RET_IP_);
@@ -45,7 +48,7 @@ index f0a69d402066..4b6655f67948 100644
  
  	t = current;
  	if (!check_kcov_mode(KCOV_MODE_TRACE_PC, t))
-@@ -209,8 +209,8 @@ void notrace __sanitizer_cov_trace_pc(void)
+@@ -219,8 +219,8 @@ void notrace __sanitizer_cov_trace_pc(void)
  
  	area = t->kcov_area;
  	/* The first 64-bit word is the number of subsequent PCs. */
@@ -56,7 +59,7 @@ index f0a69d402066..4b6655f67948 100644
  		/* Previously we write pc before updating pos. However, some
  		 * early interrupt code could bypass check_kcov_mode() check
  		 * and invoke __sanitizer_cov_trace_pc(). If such interrupt is
-@@ -218,13 +218,56 @@ void notrace __sanitizer_cov_trace_pc(void)
+@@ -228,13 +228,56 @@ void notrace __sanitizer_cov_trace_pc(void)
  		 * overitten by the recursive __sanitizer_cov_trace_pc().
  		 * Update pos before writing pc to avoid such interleaving.
  		 */
@@ -116,13 +119,13 @@ index f0a69d402066..4b6655f67948 100644
  static void notrace write_comp_data(u64 type, u64 arg1, u64 arg2, u64 ip)
  {
 diff --git a/scripts/Makefile.kcov b/scripts/Makefile.kcov
-index 67e8cfe3474b..43b86234369a 100644
+index 67e8cfe..9730b5c 100644
 --- a/scripts/Makefile.kcov
 +++ b/scripts/Makefile.kcov
 @@ -1,5 +1,6 @@
  # SPDX-License-Identifier: GPL-2.0-only
  kcov-flags-$(CONFIG_CC_HAS_SANCOV_TRACE_PC)	+= -fsanitize-coverage=trace-pc
-+kcov-flags-$(CONFIG_CC_HAS_SANCOV_TRACE_PC)     += -fsanitize-coverage=trace-function-pointer-stores
++kcov-flags-$(CONFIG_CC_HAS_SANCOV_TRACE_PC)     += -fsanitize-coverage=trace-shallow-function-pointer-stores
  kcov-flags-$(CONFIG_KCOV_ENABLE_COMPARISONS)	+= -fsanitize-coverage=trace-cmp
  kcov-flags-$(CONFIG_GCC_PLUGIN_SANCOV)		+= -fplugin=$(objtree)/scripts/gcc-plugins/sancov_plugin.so
  

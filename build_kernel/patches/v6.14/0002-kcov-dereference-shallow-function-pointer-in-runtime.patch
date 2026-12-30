@@ -1,0 +1,148 @@
+From 0f8b33effadeb1907157a679d7800c05d73124e5 Mon Sep 17 00:00:00 2001
+From: Daniel Wappner <dwappner@dc.uba.ar>
+Date: Mon, 21 Dec 2026 11:45:31 -0300
+Subject: [PATCH 2/2] kcov: dereference shallow function pointer in runtime
+
+With -fsanitize-coverage=trace-shallow-function-pointer-stores, clang
+no longer loads the function pointer out of a stored struct pointer
+itself. Instead __sanitizer_cov_store_fun_pointer() receives the stored
+value plus how to reach the function pointer:
+
+  num_offsets == 0: the stored value is the function pointer
+  num_offsets == 1: the function pointer is at storedValue + offset0
+
+Load it here, skipping NULL/ERR pointers and memory that KASAN considers
+inaccessible (new kasan_check_range_noreport()), so a bad pointer never
+causes a fault or a KASAN report.
+
+kasan_check_range_noreport() has no stub, so this needs
+CONFIG_KASAN_GENERIC=y (the syzbot config enables it).
+
+Ported from the v6.10 version of this patch.
+---
+ include/linux/kasan.h |  1 +
+ include/linux/kcov.h  |  3 ++-
+ kernel/kcov.c         | 24 +++++++++++++++++++++---
+ mm/kasan/generic.c    | 17 +++++++++++++++++
+ 4 files changed, 41 insertions(+), 4 deletions(-)
+
+diff --git a/include/linux/kasan.h b/include/linux/kasan.h
+index 8900110..6067d4e 100644
+--- a/include/linux/kasan.h
++++ b/include/linux/kasan.h
+@@ -491,6 +491,7 @@ void kasan_cache_create(struct kmem_cache *cache, unsigned int *size,
+ void kasan_cache_shrink(struct kmem_cache *cache);
+ void kasan_cache_shutdown(struct kmem_cache *cache);
+ void kasan_record_aux_stack(void *ptr);
++bool kasan_check_range_noreport(const void *addr, size_t size);
+ 
+ #else /* CONFIG_KASAN_GENERIC */
+ 
+diff --git a/include/linux/kcov.h b/include/linux/kcov.h
+index bb7dc18..566208e 100644
+--- a/include/linux/kcov.h
++++ b/include/linux/kcov.h
+@@ -110,7 +110,8 @@ typedef unsigned long long kcov_u64;
+ #endif
+ 
+ void __sanitizer_cov_trace_pc(void);
+-void __sanitizer_cov_store_fun_pointer(unsigned long storeAddr, unsigned long storedValue);
++void __sanitizer_cov_store_fun_pointer(unsigned long storeAddr, unsigned long storedValue,
++				       unsigned long num_offsets, unsigned long offset0);
+ void __sanitizer_cov_trace_cmp1(u8 arg1, u8 arg2);
+ void __sanitizer_cov_trace_cmp2(u16 arg1, u16 arg2);
+ void __sanitizer_cov_trace_cmp4(u32 arg1, u32 arg2);
+diff --git a/kernel/kcov.c b/kernel/kcov.c
+index 1e43e3a..d16def5 100644
+--- a/kernel/kcov.c
++++ b/kernel/kcov.c
+@@ -12,6 +12,7 @@
+ #include <linux/hashtable.h>
+ #include <linux/init.h>
+ #include <linux/jiffies.h>
++#include <linux/kasan.h>
+ #include <linux/kmsan-checks.h>
+ #include <linux/mm.h>
+ #include <linux/preempt.h>
+@@ -240,9 +241,12 @@ EXPORT_SYMBOL(__sanitizer_cov_trace_pc);
+  * Entry point from instrumented code.
+  * This is called once per store instruction storing data that can reach a function pointer.
+  * storeAddr is the address of the variable being stored to.
+- * storedValue is the address of the function pointer that can be reached from the stored value.
++ * storedValue is the address that was stored. This can either be a function or a struct pointer.
++ * For function pointers, both num_offsets = 0 and offset0 = 0.
++ * For struct pointers, use num_offsets and offset0 to reach the function pointers.
+  */
+-void notrace __sanitizer_cov_store_fun_pointer(unsigned long storeAddr, unsigned long storedValue)
++void notrace __sanitizer_cov_store_fun_pointer(unsigned long storeAddr, unsigned long storedValue,
++					       unsigned long num_offsets, unsigned long offset0)
+ {
+ 	// We're gonna send two different types of messages through the shared buffer.
+ 	// If we assume 64 bit,
+@@ -257,12 +261,26 @@ void notrace __sanitizer_cov_store_fun_pointer(unsigned long storeAddr, unsigned
+ 	unsigned long *area;
+ 	unsigned long ip = canonicalize_ip(_RET_IP_);
+ 	unsigned long orig_pos;
++	unsigned long fp;
+ 
+ 	t = current;
+ 	// TO DO: define new kcov_mode perhaps?
+ 	if (!check_kcov_mode(KCOV_MODE_TRACE_PC, t))
+ 		return;
+ 
++	if (num_offsets == 0) {
++		fp = storedValue;
++	} else if (num_offsets == 1) {
++		if (IS_ERR_OR_NULL((void *)storedValue))
++			return;
++		if (!kasan_check_range_noreport((void *)(storedValue + offset0), sizeof(long)))
++			return;
++		/* kcov.o is not KASAN-instrumented, so this load is never reported. */
++		fp = READ_ONCE(*(unsigned long *)(storedValue + offset0));
++	} else {
++		return;
++	}
++
+ 	area = t->kcov_area;
+ 	/* The first 64-bit word is the number of filled entries in the buffer. */
+ 	orig_pos = READ_ONCE(area[0]);
+@@ -273,7 +291,7 @@ void notrace __sanitizer_cov_store_fun_pointer(unsigned long storeAddr, unsigned
+ 		area[orig_pos + 1] = KCOV_ENTRY_TYPE_FUN_POINTER;
+ 		area[orig_pos + 2] = ip;
+ 		area[orig_pos + 3] = storeAddr;
+-		area[orig_pos + 4] = storedValue;
++		area[orig_pos + 4] = fp;
+ 	}
+ }
+ EXPORT_SYMBOL(__sanitizer_cov_store_fun_pointer);
+diff --git a/mm/kasan/generic.c b/mm/kasan/generic.c
+index d54e89f..010c688 100644
+--- a/mm/kasan/generic.c
++++ b/mm/kasan/generic.c
+@@ -189,6 +189,23 @@ bool kasan_check_range(const void *addr, size_t size, bool write,
+ 	return check_region_inline(addr, size, write, ret_ip);
+ }
+ 
++bool kasan_check_range_noreport(const void *addr, size_t size)
++{
++	if (!kasan_arch_is_ready())
++		return true;
++
++	if (unlikely(size == 0))
++		return true;
++
++	if (unlikely(addr + size < addr))
++		return false;
++
++	if (unlikely(!addr_has_metadata(addr)))
++		return false;
++
++	return !memory_is_poisoned(addr, size);
++}
++
+ bool kasan_byte_accessible(const void *addr)
+ {
+ 	s8 shadow_byte;
+-- 
+2.43.0
+
