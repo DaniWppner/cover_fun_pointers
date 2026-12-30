@@ -27,7 +27,7 @@ services:
     environment:
       GIT_CONFIG_COUNT: 1
       GIT_CONFIG_KEY_0: safe.directory
-      GIT_CONFIG_VALUE_0: /home/src/llvm-project
+      GIT_CONFIG_VALUE_0: /home/linux
     command: /bin/bash
     tty: true
     stdin_open: true
